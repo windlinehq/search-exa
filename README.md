@@ -37,12 +37,19 @@ apiKeyEnv = "EXA_API_KEY"
 baseUrl = "https://api.exa.ai"
 mode = "auto"
 numResults = 8
+includeDomains = []
+excludeDomains = []
+researchEnabled = true
 maxCharacters = 2000
 timeoutMs = 30000
 extendedTimeoutMs = 120000
 ```
 
 Use a trusted API base URL because it receives the key. Settings can override the mode, result count, excerpt size and timeouts for future calls. The extended timeout applies to `web_research`. Character limits range from 100 to 50,000. Page text and synthesized answers default to four times the excerpt size, capped at 50,000.
+
+Save **Domains to include** and **Domains to exclude** to set defaults for `web_search`. Each list accepts up to 100 unique hostnames such as `docs.example.org`. If a call supplies either domain filter, its filters replace both defaults for that call. These settings do not restrict access to sites.
+
+Turn off **Enable web research** to hide `web_research` and reject new calls immediately. Calls already running continue. This switch only controls `web_research`. The `deep` search mode remains available to `web_search`.
 
 ## Development
 

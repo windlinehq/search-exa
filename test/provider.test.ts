@@ -83,3 +83,13 @@ test("web_fetch is an error when nothing comes back", async () => {
   expect(textOf(r)).toContain("https://b.test: SOURCE_NOT_AVAILABLE");
   expect((await fetchTool(client).invoke({ urls: [] })).isError).toBe(true);
 });
+
+test("web_search uses domain defaults unless the caller supplies filters", async () => {
+  const { client, seen } = fakeApi(() => ({ results: [hit] }));
+  const tool = searchTool(client, { includeDomains: ["example.org"] });
+  await tool.invoke({ query: "topic" });
+  expect(seen[0]?.body).toHaveProperty("includeDomains", ["example.org"]);
+  await tool.invoke({ query: "topic", excludeDomains: ["skip.test"] });
+  expect(seen[1]?.body).toHaveProperty("excludeDomains", ["skip.test"]);
+  expect(seen[1]?.body).not.toHaveProperty("includeDomains");
+});

@@ -26,7 +26,7 @@ test("Core loads the plugin and routes deferred calls to a local API", async () 
   await symlink(resolve(import.meta.dir, ".."), join(home, "plugins", name), "dir");
   await writeFile(
     join(home, "config.toml"),
-    `[${name}]\nbaseUrl = "${server.url.href}"\napiKeyEnv = "TEST_SEARCH_KEY"\n`,
+    `[${name}]\nbaseUrl = "${server.url.href}"\napiKeyEnv = "TEST_SEARCH_KEY"\nincludeDomains = ["example.test"]\nresearchEnabled = true\n`,
   );
   await writeFile(
     join(fixture, "windline.json"),
