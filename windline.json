@@ -10,6 +10,9 @@
     "secret@1"
   ],
   "permissions": [
+    "secret.plugin.windline-search-exa.read",
+    "secret.plugin.windline-search-exa.write",
+    "secret.plugin.windline-search-exa.delete",
     "settings.providers.windline-search-exa.read",
     "settings.providers.windline-search-exa.write"
   ],
