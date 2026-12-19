@@ -54,6 +54,10 @@ test("Core loads the plugin and routes deferred calls to a local API", async () 
     const core = await startCore({ home, log() {} });
     try {
       expect(core.rejected).toEqual([]);
+      expect(ctx.pluginMetadata?.(name)).toMatchObject({
+        displayName: "Exa Search",
+        icon: { mimeType: "image/svg+xml", monochrome: true, data: expect.any(String) },
+      });
       const call = (method: string, ...args: unknown[]) => ctx.scopes.call("tools@1", name, method, ...args);
       const specs = (await call("listTools")) as ToolSpec[];
       expect(specs.map((spec) => spec.name)).toEqual(["web_search", "web_fetch", extra.name]);
