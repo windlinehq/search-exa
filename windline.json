@@ -3,85 +3,165 @@
   "shortname": "search-exa",
   "entry": "src/index.ts",
   "provides": [
-    "tools@1",
-    "settings@1"
+    "tools@1"
   ],
   "want": [
     "secret@1"
   ],
   "permissions": [
     "secret.plugin.windline-search-exa.read",
-    "secret.plugin.windline-search-exa.write",
-    "secret.plugin.windline-search-exa.delete",
-    "settings.providers.windline-search-exa.read",
-    "settings.providers.windline-search-exa.write"
+    "config.plugins.windline-search-exa.read",
+    "config.plugins.windline-search-exa.write"
   ],
   "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Exa Search",
+    "description": "Search, fetch, and deep research defaults.",
     "type": "object",
     "additionalProperties": false,
     "properties": {
       "baseUrl": {
         "type": "string",
-        "pattern": "^https?://[^\\s]+$"
+        "pattern": "^https?://[^\\s]+$",
+        "x-windline": {
+          "live": true
+        }
       },
       "apiKeyEnv": {
         "type": "string",
-        "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+        "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
+        "x-windline": {
+          "live": true
+        }
       },
       "apiKeySecret": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "x-windline": {
+          "live": true
+        }
       },
       "mode": {
         "type": "string",
+        "title": "Search mode",
+        "description": "Exa search type used by web_search.",
+        "default": "auto",
         "enum": [
           "auto",
           "fast",
           "deep"
-        ]
+        ],
+        "x-windline": {
+          "editable": true,
+          "live": true,
+          "group": "Search",
+          "control": "select"
+        }
       },
       "numResults": {
         "type": "integer",
+        "title": "Default search results",
+        "description": "Maximum results returned by a search call.",
+        "default": 8,
         "minimum": 1,
-        "maximum": 25
+        "maximum": 25,
+        "x-windline": {
+          "editable": true,
+          "live": true,
+          "group": "Search"
+        }
       },
       "maxCharacters": {
         "type": "integer",
+        "title": "Characters per excerpt",
+        "description": "Default character limit for each result excerpt.",
+        "default": 2000,
         "minimum": 100,
-        "maximum": 50000
+        "maximum": 50000,
+        "x-windline": {
+          "editable": true,
+          "live": true,
+          "group": "Search"
+        }
       },
       "timeoutMs": {
         "type": "integer",
+        "title": "Search and fetch timeout",
+        "description": "Maximum runtime for a web_search or web_fetch call.",
+        "default": 30000,
         "minimum": 1000,
-        "maximum": 300000
+        "maximum": 300000,
+        "x-windline": {
+          "editable": true,
+          "live": true,
+          "group": "Timeouts",
+          "control": "duration",
+          "unit": "ms"
+        }
       },
       "extendedTimeoutMs": {
         "type": "integer",
+        "title": "Research timeout",
+        "description": "Maximum runtime for a web_research call.",
+        "default": 120000,
         "minimum": 1000,
-        "maximum": 300000
+        "maximum": 300000,
+        "x-windline": {
+          "editable": true,
+          "live": true,
+          "group": "Timeouts",
+          "control": "duration",
+          "unit": "ms"
+        }
       },
       "includeDomains": {
         "type": "array",
+        "title": "Domains to include",
+        "description": "Default host filters for web_search. An explicit filter replaces both defaults.",
+        "default": [],
         "maxItems": 100,
         "uniqueItems": true,
         "items": {
           "type": "string",
           "minLength": 1,
           "maxLength": 255
+        },
+        "x-windline": {
+          "editable": true,
+          "live": true,
+          "group": "Search",
+          "control": "json"
         }
       },
       "excludeDomains": {
         "type": "array",
+        "title": "Domains to exclude",
+        "description": "Default host filters for web_search. An explicit filter replaces both defaults.",
+        "default": [],
         "maxItems": 100,
         "uniqueItems": true,
         "items": {
           "type": "string",
           "minLength": 1,
           "maxLength": 255
+        },
+        "x-windline": {
+          "editable": true,
+          "live": true,
+          "group": "Search",
+          "control": "json"
         }
       },
       "researchEnabled": {
-        "type": "boolean"
+        "type": "boolean",
+        "title": "Enable web research",
+        "description": "Hide web_research and reject new calls when disabled. Active requests continue.",
+        "default": true,
+        "x-windline": {
+          "editable": true,
+          "live": true,
+          "group": "Research"
+        }
       }
     }
   }

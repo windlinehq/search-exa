@@ -1,9 +1,9 @@
-import { SETTINGS_EDITABLE_FIELDS, SETTINGS_EVENT_SCHEMAS, TOOLS_EDITABLE_FIELDS } from "@windline/sdk";
-import type { PluginDefinition, SettingsScopeProvider, ToolsScopeProvider } from "@windline/sdk";
+import { TOOLS_EDITABLE_FIELDS } from "@windline/sdk";
+import type { ConfigRecord, PluginDefinition, ToolsScopeProvider } from "@windline/sdk";
 import { tools } from "./runs";
-import { openSettings } from "./settings";
+import { resolveConfig, config } from "./config";
 
-let state: { tools: ReturnType<typeof tools>; settings: Awaited<ReturnType<typeof openSettings>> } | undefined;
+let state: { tools: ReturnType<typeof tools>; stopConfigListener: () => void } | undefined;
 
 // Core binds method descriptors before init, so resolve the live provider on each call.
 function bind<T extends object>(
@@ -28,29 +28,28 @@ export default {
       ["listTools", "getTool", "invokeTool", "cancelToolRun", "getToolRun", "listToolRuns"],
       (s) => s.tools.scope,
     ),
-    "settings@1": bind<SettingsScopeProvider>(
-      ["open", "refresh", "change", "save", "discard", "action", "close"],
-      (s) => s.settings.scope,
-    ),
   },
-  editableFields: { ...SETTINGS_EDITABLE_FIELDS, ...TOOLS_EDITABLE_FIELDS },
-  eventSchemas: SETTINGS_EVENT_SCHEMAS,
+  config,
+  editableFields: TOOLS_EDITABLE_FIELDS,
   async init(context) {
-    const settings = await openSettings(context);
-    state = { settings, tools: tools(context, settings) };
-  },
-  async run({ args }) {
-    if (args.length !== 1 || args[0] !== "migrate-secrets" || !state) {
-      console.error("Usage: windline plugin search-exa migrate-secrets");
-      return 2;
-    }
-    console.log("Migrated credentials:", await state.settings.migrateSecrets());
-    return 0;
+    const runtime = tools(context);
+    const stopConfigListener = context.config.onChange(async (next: ConfigRecord, previous: ConfigRecord) => {
+      const wasEnabled = resolveConfig(previous).researchEnabled;
+      const enabled = resolveConfig(next).researchEnabled;
+      if (enabled === wasEnabled) return;
+      await context.emit("tools@1", "ToolsChanged", {
+        provider: context.name,
+        reason: enabled ? "added" : "removed",
+        added: enabled ? ["web_research"] : [],
+        removed: !enabled ? ["web_research"] : [],
+      }, undefined, { editableFields: [] }).catch(() => {});
+    });
+    state = { tools: runtime, stopConfigListener };
   },
   async unload() {
     const ready = state;
     state = undefined;
-    ready?.settings.dispose();
+    ready?.stopConfigListener();
     await ready?.tools.close();
   },
 } satisfies PluginDefinition;

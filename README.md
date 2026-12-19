@@ -1,6 +1,6 @@
 # windline-search-exa
 
-Independent `tools@1` and `settings@1` plugin for Exa. All three tools are deferred by default. Windline Agent can discover them with `tool_search` and call them by provider and tool name.
+An Exa plugin that provides deferred `tools@1` calls and public search configuration through the Windline config API. Windline Agent can discover the tools with `tool_search` and call them by provider and tool name.
 
 ## Install
 
@@ -11,20 +11,32 @@ bun ../core/bin/windline.ts plugin install --local "$PWD" --copy
 bun ../core/bin/windline.ts config validate
 ```
 
-Set `EXA_API_KEY` in the Windline service environment or enter a key in **Exa Search** in Settings. A saved key takes priority. Settings stores a secret reference when possible. The local fallback is plaintext in the plugin’s private `settings.json` with mode 0600. Clear it to use the configured fallback. For a Windline secret, set `apiKeySecret = "secret:ID:PROVIDER"` in the plugin section. This replaces environment lookup and requires access to that secret through `secret@1`.
+## API key and operator configuration
 
-## Windline secret storage
+Configuration is stored in Windline's `config.toml`. Set `EXA_API_KEY` in the Windline service environment, or point `apiKeySecret` at an existing `secret@1` value. A configured secret reference takes priority over the environment variable. The plugin reads credentials inside its process and never includes key values in config API responses, tool descriptions, or run records.
 
-The plugin prefers `windline-localsecret`. Otherwise it uses the sole active `secret@1` provider. With no provider, new credentials use the existing local storage. A saved reference stays pinned to its provider. If access fails, restore the provider or its permissions and retry.
-
-Grant the Core user attached to `plugin:windline-search-exa` the three permissions below. Set `user` to that user ID. If this principal has no user yet, create a dedicated one and attach it first.
-
-```sh
-windline permission grant "$user" secret.plugin.windline-search-exa.read secret.plugin.windline-search-exa.write secret.plugin.windline-search-exa.delete
-windline plugin search-exa migrate-secrets
+```toml
+[windline-search-exa]
+apiKeyEnv = "EXA_API_KEY"
+# apiKeySecret = "secret:ID:PROVIDER"
+baseUrl = "https://api.exa.ai"
+mode = "auto"
+numResults = 8
+maxCharacters = 2000
+timeoutMs = 30000
+extendedTimeoutMs = 120000
+includeDomains = []
+excludeDomains = []
+researchEnabled = true
 ```
 
-Run the migration with the runtime stopped, then start it again. The command verifies each plugin-managed credential before removing its local value. It is safe to repeat. It leaves environment variables, explicit config and host logins alone.
+`apiKeyEnv`, `apiKeySecret`, and `baseUrl` are operator-managed file settings. They are not exposed for client editing. The API base URL receives the API key, so set it only to a trusted endpoint. `apiKeySecret` must be a `secret:ID` or `secret:ID:PROVIDER` reference, and the plugin needs read permission for that `secret@1` provider.
+
+The public search settings are editable through the config API. Their values are committed to `config.toml` when saved and take effect immediately after commit. They are defaults for tool calls, not site access restrictions. If either domain filter is included in a `web_search` call, that call's filters replace both defaults.
+
+The plugin no longer reads or writes its pre-release `settings.json`. If an API key was stored there, configure an environment variable or `apiKeySecret` before using the migrated plugin.
+
+To grant a user access to read and edit plugin configuration, grant `config.plugins.windline-search-exa.read` and `config.plugins.windline-search-exa.write`. The plugin itself needs only `secret.plugin.windline-search-exa.read` to resolve configured secret references.
 
 ## Tools
 
@@ -42,28 +54,10 @@ Tool arguments go to Exa. Calls may consume credits, including calls interrupted
 
 ## Defaults
 
-The following settings are optional. Supported search modes are `auto`, `fast`, `deep`.
+Supported search modes are `auto`, `fast`, and `deep`. Defaults are 8 results, 2,000 characters per excerpt, a 30 second search and fetch timeout, and a 120 second research timeout. Character limits range from 100 to 50,000. Page text and synthesized answers default to four times the excerpt size, capped at 50,000.
 
-```toml
-[windline-search-exa]
-apiKeyEnv = "EXA_API_KEY"
-baseUrl = "https://api.exa.ai"
-mode = "auto"
-numResults = 8
-includeDomains = []
-excludeDomains = []
-researchEnabled = true
-maxCharacters = 2000
-timeoutMs = 30000
-extendedTimeoutMs = 120000
-```
-
-Use a trusted API base URL because it receives the key. Settings can override the mode, result count, excerpt size and timeouts for future calls. The extended timeout applies to `web_research`. Character limits range from 100 to 50,000. Page text and synthesized answers default to four times the excerpt size, capped at 50,000.
-
-Save **Domains to include** and **Domains to exclude** to set defaults for `web_search`. Each list accepts up to 100 unique hostnames such as `docs.example.org`. If a call supplies either domain filter, its filters replace both defaults for that call. These settings do not restrict access to sites.
-
-Turn off **Enable web research** to hide `web_research` and reject new calls immediately. Calls already running continue. This switch only controls `web_research`. The `deep` search mode remains available to `web_search`.
+Turn off **Enable web research** to hide `web_research` and reject new calls immediately. Calls already running continue. This switch only controls `web_research`; the `deep` search mode remains available to `web_search`.
 
 ## Development
 
-Run `bun install --frozen-lockfile`, `bun run typecheck` and `bun test`. Tests use local responses and a temporary Windline home. The provider adapter and mapping tests were adapted from `valet-search-exa` under AGPL-3.0.
+Run `bun install --frozen-lockfile`, `bun run typecheck` and `bun test`. Tests use local responses and temporary data. The provider adapter and mapping tests were adapted from `valet-search-exa` under AGPL-3.0.

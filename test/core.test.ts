@@ -11,12 +11,16 @@ import { kernel } from "./fixture";
 test("Core loads the plugin and routes deferred calls to a local API", async () => {
   await using tmp = await mkdtempDisposable(join(tmpdir(), "search-core-"));
   const home = tmp.path;
-  const requests: string[] = [];
+  const requests: { path: string; key: string | null; body: unknown }[] = [];
   using server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
-    fetch(req) {
-      requests.push(new URL(req.url).pathname);
+    async fetch(req) {
+      requests.push({
+        path: new URL(req.url).pathname,
+        key: req.headers.get(kernel.authHeader),
+        body: await req.json(),
+      });
       return Response.json(kernel.reply);
     },
   });
@@ -33,7 +37,7 @@ test("Core loads the plugin and routes deferred calls to a local API", async () 
     JSON.stringify({
       name: "test-client",
       entry: "index.js",
-      require: ["tools@1", "settings@1"],
+      require: ["tools@1"],
     }),
   );
   let ctx!: PluginContext;
@@ -50,7 +54,6 @@ test("Core loads the plugin and routes deferred calls to a local API", async () 
     const core = await startCore({ home, log() {} });
     try {
       expect(core.rejected).toEqual([]);
-      expect(ctx.scopes.providers("settings@1")).toContain(name);
       const call = (method: string, ...args: unknown[]) => ctx.scopes.call("tools@1", name, method, ...args);
       const specs = (await call("listTools")) as ToolSpec[];
       expect(specs.map((spec) => spec.name)).toEqual(["web_search", "web_fetch", extra.name]);
@@ -65,12 +68,17 @@ test("Core loads the plugin and routes deferred calls to a local API", async () 
         input: { query: "test" },
       })) as ToolResult;
       expect(result.content).toEqual([{ type: "text", text: kernel.output }]);
+      expect(requests[0]).toMatchObject({
+        path: kernel.searchPath,
+        key: "test-key",
+        body: { includeDomains: ["example.test"] },
+      });
       await call("invokeTool", {
         name: "web_fetch",
         callId: "fetch",
         input: { urls: ["https://example.test/a"] },
       });
-      expect(requests).toEqual([kernel.searchPath, kernel.fetchPath]);
+      expect(requests.map((request) => request.path)).toEqual([kernel.searchPath, kernel.fetchPath]);
     } finally {
       await core.stop();
       expect(core.unloadErrors).toEqual([]);

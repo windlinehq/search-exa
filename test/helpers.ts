@@ -1,6 +1,6 @@
 import { makeHttp, ProviderError } from "../src/http";
 import { catalog } from "../src/tools";
-import { defaults, type Config } from "../src/settings";
+import { defaults, type SearchConfig } from "../src/config";
 import type { Http } from "../src/types";
 
 interface Seen {
@@ -28,7 +28,7 @@ export function fakeApi(reply: (path: string) => unknown, key = "k-123") {
 
 function tool(name: string) {
   const entry = catalog.get(name)!;
-  return (http: Http, config: Partial<Config> = {}) => ({
+  return (http: Http, config: Partial<SearchConfig> = {}) => ({
     async invoke(input: unknown) {
       if (!entry.validate(input)) return { isError: true, text: "Invalid input" };
       try {
