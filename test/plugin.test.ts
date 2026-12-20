@@ -19,7 +19,7 @@ function context(initial: Record<string, unknown> = {}) {
   const secrets = new Map<string, string>();
   let secretRead: ((id: string) => Promise<unknown>) | undefined;
   const events: unknown[] = [];
-  const config: ConfigHandle = {
+  const config: Partial<ConfigHandle> = {
     get: () => current,
     onChange(listener) {
       listeners.push(listener);
