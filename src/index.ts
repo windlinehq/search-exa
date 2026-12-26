@@ -1,3 +1,4 @@
+import { run } from "./cli";
 import { TOOLS_EDITABLE_FIELDS } from "@windline/sdk";
 import type { ConfigRecord, PluginDefinition, ToolsScopeProvider } from "@windline/sdk";
 import { tools } from "./runs";
@@ -23,6 +24,7 @@ function bind<T extends object>(
 }
 
 export default {
+  run,
   scopes: {
     "tools@1": bind<ToolsScopeProvider>(
       ["listTools", "getTool", "invokeTool", "cancelToolRun", "getToolRun", "listToolRuns"],

@@ -11,6 +11,12 @@ bun ../core/bin/windline.ts plugin install --local "$PWD" --copy
 bun ../core/bin/windline.ts config validate
 ```
 
+## Interactive setup
+
+Run `windline plugin search-exa setup` in a terminal. Choose a credential source, set the default search mode and result count, then review and confirm the changes. Use `windline plugin search-exa setup --help` for help.
+
+Set `EXA_API_KEY` in the Windline service environment and restart the service, or choose an existing `secret@1` reference. Only the variable name or the reference is stored in `config.toml`. Updating file-only settings from setup requires a Core version with CLI setup support. On older Core, use the operator settings below.
+
 ## API key and operator configuration
 
 Configuration is stored in Windline's `config.toml`. Set `EXA_API_KEY` in the Windline service environment, or point `apiKeySecret` at an existing `secret@1` value. A configured secret reference takes priority over the environment variable. The plugin reads credentials inside its process and never includes key values in config API responses, tool descriptions, or run records.
